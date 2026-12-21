@@ -14,7 +14,7 @@ WORKDIR /app/examples/vite-demo
 RUN npm install
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:alpine
+FROM nginx/nginx-unprivileged:alpine
 
 # The unprivileged image runs as uid 101. Copy as root so ownership and
 # read bits can be set explicitly for the nginx user.
