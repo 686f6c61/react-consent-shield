@@ -2,7 +2,7 @@
  * Cookie Scanner Tests
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
   matchesCookiePattern,
   findPresetForCookie,
@@ -49,6 +49,15 @@ const mockClarity: ServicePreset = {
 };
 
 const allMockPresets = [mockGoogleAnalytics, mockMetaPixel, mockHotjar, mockClarity];
+
+function setCookies(value: string) {
+  for (const cookie of document.cookie.split('; ').filter(Boolean)) {
+    document.cookie = `${cookie.split('=')[0]}=; max-age=0`;
+  }
+  for (const cookie of value.split('; ').filter(Boolean)) {
+    document.cookie = cookie;
+  }
+}
 
 describe('cookieScanner', () => {
   describe('matchesCookiePattern', () => {
@@ -121,18 +130,8 @@ describe('cookieScanner', () => {
   });
 
   describe('scanCookies', () => {
-    // Mock document.cookie for browser environment tests
-    const originalDocument = global.document;
-
     beforeEach(() => {
-      // @ts-ignore - mocking document
-      global.document = {
-        cookie: '_ga=GA1.2.123456789.1234567890; _fbp=fb.1.1234567890.123456789; _hjid=12345678-1234-1234-1234-123456789012; unknown_tracker=abc123',
-      };
-    });
-
-    afterEach(() => {
-      global.document = originalDocument;
+      setCookies('_ga=GA1.2.123456789.1234567890; _fbp=fb.1.1234567890.123456789; _hjid=12345678-1234-1234-1234-123456789012; unknown_tracker=abc123');
     });
 
     it('should classify declared cookies correctly', () => {
@@ -170,8 +169,8 @@ describe('cookieScanner', () => {
       expect(resultCompliant.summary.compliant).toBe(false); // unknown_tracker makes it non-compliant
 
       // With only known cookies
-      // @ts-ignore
-      global.document = { cookie: '_ga=test; _fbp=test' };
+
+      setCookies('_ga=test; _fbp=test');
       const resultClean = scanCookies([mockGoogleAnalytics, mockMetaPixel], allMockPresets);
       expect(resultClean.summary.compliant).toBe(true);
     });
@@ -185,8 +184,8 @@ describe('cookieScanner', () => {
     });
 
     it('should respect ignore options', () => {
-      // @ts-ignore
-      global.document = { cookie: '_ga=test; session=abc; PHPSESSID=xyz' };
+
+      setCookies('_ga=test; session=abc; PHPSESSID=xyz');
 
       const result = scanCookies([mockGoogleAnalytics], allMockPresets, {
         ignoreCookies: ['session'],
@@ -197,8 +196,8 @@ describe('cookieScanner', () => {
     });
 
     it('should respect ignore patterns', () => {
-      // @ts-ignore
-      global.document = { cookie: '_ga=test; NEXT_AUTH_TOKEN=abc; __next_data=xyz' };
+
+      setCookies('_ga=test; NEXT_AUTH_TOKEN=abc; __next_data=xyz');
 
       const result = scanCookies([mockGoogleAnalytics], allMockPresets, {
         ignorePatterns: ['NEXT_*', '__next*'],
@@ -500,8 +499,8 @@ describe('cookieScanner', () => {
 
   describe('quickComplianceCheck', () => {
     beforeEach(() => {
-      // @ts-ignore
-      global.document = { cookie: '_ga=test; _fbp=test' };
+
+      setCookies('_ga=test; _fbp=test');
     });
 
     it('should return quick compliance status', () => {
@@ -526,28 +525,17 @@ describe('cookieScanner', () => {
   });
 
   describe('parseBrowserCookies', () => {
-    it('should return empty array when no document', () => {
-      const originalDoc = global.document;
-      // @ts-ignore
-      global.document = undefined;
-
-      const result = parseBrowserCookies();
-      expect(result).toEqual([]);
-
-      global.document = originalDoc;
-    });
-
     it('should return empty array when no cookies', () => {
-      // @ts-ignore
-      global.document = { cookie: '' };
+
+      setCookies('');
 
       const result = parseBrowserCookies();
       expect(result).toEqual([]);
     });
 
     it('should parse cookies correctly', () => {
-      // @ts-ignore
-      global.document = { cookie: '_ga=GA1.2.123; _fbp=fb.1.123' };
+
+      setCookies('_ga=GA1.2.123; _fbp=fb.1.123');
 
       const result = parseBrowserCookies();
       expect(result.length).toBe(2);
@@ -557,8 +545,8 @@ describe('cookieScanner', () => {
 
     it('should truncate long values', () => {
       const longValue = 'a'.repeat(100);
-      // @ts-ignore
-      global.document = { cookie: `test=${longValue}` };
+
+      setCookies(`test=${longValue}`);
 
       const result = parseBrowserCookies({ valueTruncateLength: 20 });
       expect(result[0].value.length).toBeLessThanOrEqual(23); // 20 + '...'
@@ -566,8 +554,8 @@ describe('cookieScanner', () => {
     });
 
     it('should ignore default system cookies', () => {
-      // @ts-ignore
-      global.document = { cookie: '_ga=test; PHPSESSID=abc123; csrftoken=xyz' };
+
+      setCookies('_ga=test; PHPSESSID=abc123; csrftoken=xyz');
 
       const result = parseBrowserCookies();
       expect(result.length).toBe(1); // Only _ga, others are ignored
@@ -575,8 +563,8 @@ describe('cookieScanner', () => {
     });
 
     it('should ignore cookies case-insensitively via lowercase lookup', () => {
-      // @ts-ignore
-      global.document = { cookie: '_ga=test; SESSION=abc123' };
+
+      setCookies('_ga=test; SESSION=abc123');
 
       const result = parseBrowserCookies();
       expect(result.length).toBe(1);

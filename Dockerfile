@@ -1,29 +1,15 @@
-FROM node:22-alpine AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 
-# Build-time secrets / public identifiers (DSN de GlitchTip, etc.).
-# Se reciben desde Coolify como build args y se exportan al entorno
-# para que Vite los inline en el bundle estatico del demo.
-ARG VITE_GLITCHTIP_DSN
-ENV VITE_GLITCHTIP_DSN=$VITE_GLITCHTIP_DSN
-
 COPY . .
-RUN npm install
-RUN npm run build
+RUN npm ci
 WORKDIR /app/examples/vite-demo
-RUN npm install
+RUN npm ci
 RUN npm run build
 
-FROM nginx/nginx-unprivileged:alpine
-
-# The unprivileged image runs as uid 101. Copy as root so ownership and
-# read bits can be set explicitly for the nginx user.
-USER root
-COPY --from=build --chown=101:101 /app/examples/vite-demo/dist /usr/share/nginx/html
-COPY --chown=101:101 nginx/default.conf /etc/nginx/conf.d/default.conf
-RUN chmod -R a+rX /usr/share/nginx/html \
- && chmod a+r /etc/nginx/conf.d/default.conf
+FROM nginx/nginx-unprivileged:alpine@sha256:7ed6972cf804e680256d3dabe6e60e74eb47ea5ca385e9bb82e49d534cc9d6c5
+COPY --from=build /app/examples/vite-demo/dist /usr/share/nginx/html
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 USER 101
-
 EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]

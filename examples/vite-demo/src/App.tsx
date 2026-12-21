@@ -779,7 +779,7 @@ function DemoContent({
         <div className="demo-header-content">
           <h1>react-consent-shield</h1>
           <p className="demo-subtitle">
-            GDPR, CCPA, LGPD and 52 privacy laws compliant consent management with 274 service presets
+            Try cookie consent, blocking and service presets in your browser. The demo simulates tracker cookies; it does not connect to those services.
           </p>
           <div className="demo-links">
             <button
@@ -810,8 +810,8 @@ function DemoContent({
           <h2>Control panel <InfoPopup text="Main controls to accept, reject or customize cookie consent. These actions trigger the consent banner behavior and update the stored preferences." /></h2>
           <div className="demo-grid">
             <div className="demo-control">
-              <label>Language</label>
-              <select value={locale} onChange={(e) => setLocale(e.target.value)}>
+              <label htmlFor="demo-language">Language</label>
+              <select id="demo-language" value={locale} onChange={(e) => setLocale(e.target.value)}>
                 {getAvailableLocales().map((loc) => (
                   <option key={loc} value={loc}>
                     {loc.toUpperCase()}
@@ -926,11 +926,12 @@ function DemoContent({
             </div>
 
             <div className="demo-config-item">
-              <label>
+              <label htmlFor="demo-privacy-law">
                 Privacy Law
-                <InfoPopup text="Force a specific privacy law. 'Auto-detect' uses geolocation to apply the correct law (GDPR for EU, CCPA for California, etc.)." />
+                <InfoPopup text="The demo starts with a simulated EU setup, without IP lookup. Choosing Auto-detect requests your approximate location from the geolocation provider." />
               </label>
               <select
+                id="demo-privacy-law"
                 value={forceLaw}
                 onChange={(e) => handleLawChange(e.target.value)}
               >
@@ -1369,9 +1370,9 @@ function DemoContent({
 
         {/* Google Consent Mode */}
         <section className="demo-section" id="google-consent-mode">
-          <h2>Google Consent Mode v2 <InfoPopup text="Integration with Google's Consent Mode v2 for GTM and GA4. Shows the current consent signals sent to Google based on user preferences. Required for Google Ads in the EU." /></h2>
+          <h2>Google Consent Mode v2 <InfoPopup text="Integration with Google's Consent Mode v2 for GTM and GA4. Shows the signals a Google integration would receive based on your choices. This demo does not load GTM or GA4." /></h2>
           <p className="demo-description">
-            Signals automatically sent to Google based on user consent.
+            Preview of the signals a Google integration would receive. This demo does not send them to Google.
           </p>
           <div className="demo-grid demo-grid-4">
             <div className="demo-stat">
@@ -1461,7 +1462,7 @@ function DemoContent({
 
         {/* Audit Logs */}
         <section className="demo-section" id="audit-logs">
-          <h2>Audit logs <InfoPopup text="Complete audit trail of all consent changes with timestamps and hash verification. Export to JSON or CSV for compliance documentation. Each entry is cryptographically signed." /></h2>
+          <h2>Audit logs <InfoPopup text="Complete audit trail of all consent changes with timestamps and hash verification. Export to JSON or CSV for compliance documentation. Entries include integrity metadata for demo purposes." /></h2>
           <p className="demo-description">
             Complete audit trail of all consent changes with hash verification.
           </p>
@@ -1931,8 +1932,8 @@ function App() {
   const [position, setPosition] = useState<BannerPosition>('bottom');
   const [theme, setTheme] = useState<Theme>('light');
   const [locale] = useState('en');
-  const [forceLaw, setForceLaw] = useState('');
-  const [forceRegion, setForceRegion] = useState('');
+  const [forceLaw, setForceLaw] = useState('gdpr');
+  const [forceRegion, setForceRegion] = useState('ES');
   const [showCookieCount, setShowCookieCount] = useState(true);
   const [bannerVariant, setBannerVariant] = useState<BannerVariant>('default');
   const [popupThemePreset, setPopupThemePreset] = useState<PopupThemePresetId | ''>('');
