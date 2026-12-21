@@ -2,7 +2,7 @@ services:
   - type: web
     name: react-consent-shield
     runtime: static
-    buildCommand: npm install && npm run build && cd examples/vite-demo && npm install && npm run build
+    buildCommand: npm ci && cd examples/vite-demo && npm ci && npm run build
     staticPublishPath: examples/vite-demo/dist
     pullRequestPreviewsEnabled: true
     headers:

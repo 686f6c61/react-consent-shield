@@ -33,29 +33,32 @@ const localStorageMock = (() => {
   };
 })();
 
-Object.defineProperty(window, 'localStorage', {
-  value: localStorageMock,
-});
-
-// Mock document.cookie
 let cookieStore = '';
-Object.defineProperty(document, 'cookie', {
-  get: vi.fn(() => cookieStore),
-  set: vi.fn((value: string) => {
-    const [cookiePart] = value.split(';');
-    const [name] = cookiePart.split('=');
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'localStorage', {
+    value: localStorageMock,
+  });
 
-    // Handle cookie deletion
-    if (value.includes('max-age=0') || value.includes('expires=Thu, 01 Jan 1970')) {
-      const cookies = cookieStore.split('; ').filter(c => !c.startsWith(name + '='));
-      cookieStore = cookies.join('; ');
-    } else {
-      const cookies = cookieStore.split('; ').filter(c => c && !c.startsWith(name + '='));
-      cookies.push(cookiePart);
-      cookieStore = cookies.join('; ');
-    }
-  }),
-});
+  // Mock document.cookie
+  Object.defineProperty(document, 'cookie', {
+    get: vi.fn(() => cookieStore),
+    set: vi.fn((value: string) => {
+      const [cookiePart] = value.split(';');
+      const [name] = cookiePart.split('=');
+
+      // Handle cookie deletion
+      if (value.includes('max-age=0') || value.includes('expires=Thu, 01 Jan 1970')) {
+        const cookies = cookieStore.split('; ').filter(c => !c.startsWith(name + '='));
+        cookieStore = cookies.join('; ');
+      } else {
+        const cookies = cookieStore.split('; ').filter(c => c && !c.startsWith(name + '='));
+        cookies.push(cookiePart);
+        cookieStore = cookies.join('; ');
+      }
+    }),
+  });
+
+}
 
 // Mock fetch for geo detection
 global.fetch = vi.fn();
