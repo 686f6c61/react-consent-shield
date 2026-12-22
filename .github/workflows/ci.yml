@@ -76,7 +76,7 @@ jobs:
         run: |
           SIZE=$(du -b dist/index.mjs | cut -f1)
           echo "Bundle size: $SIZE bytes"
-          if [ $SIZE -gt 100000 ]; then
+          if [ "$SIZE" -gt 100000 ]; then
             echo "Warning: Bundle size exceeds 100KB"
           fi
 
@@ -98,10 +98,29 @@ jobs:
       - name: Smoke test production image
         run: |
           test "$(docker exec app-demo id -u)" = 101
-          test "$(curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:8080/healthz)" = ok
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/assets/missing.js)" = 404
-          curl -fsSI http://127.0.0.1:8080/ | grep -iq '^x-content-type-options: nosniff'
+          # A published port can briefly reset connections before nginx is ready.
+          ready=false
+          for attempt in {1..30}; do
+            if body=$(curl -fsS --connect-timeout 1 --max-time 2 http://127.0.0.1:8080/healthz 2>/dev/null) && [ "$body" = ok ]; then
+              ready=true
+              break
+            fi
+            echo "Waiting for nginx readiness ($attempt/30)"
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            echo "Production image failed readiness check after 30 attempts" >&2
+            exit 1
+          fi
+          test "$(curl -s --connect-timeout 1 --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/assets/missing.js)" = 404
+          headers=$(curl -fsSI --connect-timeout 1 --max-time 5 http://127.0.0.1:8080/)
+          grep -iq '^x-content-type-options: nosniff' <<< "$headers"
       - run: npx playwright install --with-deps chromium
         working-directory: examples/vite-demo
       - run: npm run test:browser
         working-directory: examples/vite-demo
+      - name: Container diagnostics on failure
+        if: failure()
+        run: |
+          docker inspect --format 'running={{.State.Running}} exit={{.State.ExitCode}} error={{.State.Error}}' app-demo || true
+          docker logs --tail 100 app-demo || true
